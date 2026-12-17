@@ -4,8 +4,7 @@
 
 // A single Registry contribution. Identity tuple (type,target,name,sourceApp) is unique
 // across the merged registry (ADR-0007); `payload` is type-specific (AppDef for 'app',
-// DoctypeMeta for 'display-config', DoctypeViewPayload for 'doctype-view', Card for
-// 'dashboard-card'). `order` orders collections / breaks singleton patch ties.
+// DoctypeMeta for 'display-config', DoctypeViewPayload for 'doctype-view'). `order` orders collections / breaks singleton patch ties.
 export interface Contribution {
   type: string
   target: string
@@ -66,6 +65,19 @@ export interface WorkspaceInfo {
   label: string
   isDefault: boolean
   doctypes: string[]
+  // Desk's Number Cards on this workspace (ADR-0043), shown on its dashboard.
+  cards?: DeskCard[]
+}
+
+// A Desk Number Card (ADR-0043): what Desk's `number_card.get_result` needs, plus Desk's label.
+export interface DeskCard {
+  name: string
+  label: string
+  doctype: string
+  function: string
+  aggregateField?: string | null
+  parentDoctype?: string | null
+  filters: unknown[]
 }
 
 // How the OS classifies a contributing app from its Registry contributions alone (ADR-0014

@@ -8,14 +8,6 @@ import type { BuiltinView } from '@/surface/types'
 export type FilterValue = string | [string, unknown[]]
 
 // A dashboard card definition (the value is fetched live, not stored here).
-export interface Card {
-  label: string
-  sub: string
-  doctype: string
-  filters?: Record<string, FilterValue>
-  fieldname?: string
-}
-
 export interface AppDef {
   id: string
   name: string
@@ -25,7 +17,6 @@ export interface AppDef {
   hasDashboard: boolean
   dashTitle: string
   recentDoctype: string
-  cards: Card[]
 }
 
 // A desktop wallpaper option (ADR-0036). `id` is the OS Wallpaper row name the selection stores;

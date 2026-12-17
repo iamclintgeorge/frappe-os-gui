@@ -28,7 +28,6 @@ describe('classifyApp (decision table over contribution kinds)', () => {
   it.each([
     ['display-config (a doctype)', 'display-config'],
     ['doctype-view (a view)', 'doctype-view'],
-    ['dashboard-card (a card)', 'dashboard-card'],
     ['applet', 'applet'],
   ])('shipping %s → feature app', (_label, kind) => {
     expect(classifyApp(['action', kind])).toBe('feature')

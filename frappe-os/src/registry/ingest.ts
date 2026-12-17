@@ -2,7 +2,7 @@
 // (ADR-0005/0010/0011):
 //   - SERVER PRESENT (boot.registry): index the server-projected payloads DIRECTLY (the doctype's
 //     label from Desk meta), then OVERLAY the OS-native LOOK Desk can't express — app glyph/hex/
-//     logo/modules/cards/dashboard prefs, doctype icon/color — keyed by id. Presentation semantics
+//     logo/modules/dashboard prefs, doctype icon/color — keyed by id. Presentation semantics
 //     (title/status/columns) come live, not here (ADR-0028). A doctype the server exposes but
 //     config/* does not curate still lights up from its server payload: config is decoration now,
 //     no longer the source of "what exists".
@@ -10,7 +10,7 @@
 //     offline / unit-test fallback (ADR-0008 tolerance).
 import { APP, APP_ORDER } from '@/config/apps'
 import { doctypes } from '@/config/doctypes'
-import { APP_T, DISPLAY, VIEW, CARD } from './extension-points'
+import { APP_T, DISPLAY, VIEW } from './extension-points'
 import type { AppDef, Contribution, DoctypeMeta, OsRegistryData } from '@/types'
 
 // ── seed: config/* → the App-default Contribution[] (§2 shapes) ──────────────────
@@ -29,15 +29,6 @@ function appContributions(out: Contribution[]): void {
   APP_ORDER.forEach((id, order) => out.push({ type: APP_T, target: '', name: id, sourceApp: id, payload: APP[id], order }))
 }
 
-// Cards live nested in AppDef for authoring; the seed splits them into a real
-// dashboard-card COLLECTION per app (ADR-0007), one source for useRegistry().cards.
-function cardContributions(out: Contribution[]): void {
-  for (const id of APP_ORDER) {
-    APP[id].cards.forEach((card, order) =>
-      out.push({ type: CARD, target: id, name: `${card.doctype}:${order}`, sourceApp: id, payload: card, order }))
-  }
-}
-
 function doctypeContributions(out: Contribution[]): void {
   for (const doctype of Object.keys(doctypes)) {
     out.push({ type: DISPLAY, target: doctype, name: 'display', sourceApp: SEED_OWNER, payload: doctypes[doctype] })
@@ -49,7 +40,6 @@ function doctypeContributions(out: Contribution[]): void {
 export function seedContributions(): Contribution[] {
   const out: Contribution[] = []
   appContributions(out)
-  cardContributions(out)
   doctypeContributions(out)
   return out
 }
@@ -63,10 +53,6 @@ export function seedContributions(): Contribution[] {
 export function asServerRegistry(registry: unknown): OsRegistryData | null {
   const r = registry as OsRegistryData
   return r && typeof r.schemaVersion === 'number' && Array.isArray(r.contributions) ? r : null
-}
-
-function keysOf(reg: OsRegistryData, type: string, key: (c: Contribution) => string): Set<string> {
-  return new Set(reg.contributions.filter((c) => c.type === type).map(key))
 }
 
 // OS-native LOOK Desk can't express (ADR-0011/0028): curated icons/colors kept client-side,
@@ -86,40 +72,22 @@ function osNativeMeta(doctype: string): Partial<DoctypeMeta> {
 }
 
 // App payload = curated branding (glyph/hex/logo/modules/dashboard prefs) ⊕ the server's
-// identity (id/name), cards filtered to the doctypes the user may read (ADR-0010).
-function appPayloadFor(server: AppDef, permitted: Set<string>): AppDef {
+// identity (id/name).
+function appPayloadFor(server: AppDef): AppDef {
   const curated = APP[server.id]
   if (!curated) return server
-  return { ...curated, ...server, cards: curated.cards.filter((c) => permitted.has(c.doctype)) }
-}
-
-// Cards are OS-native (no server projection) — inject the curated collection for each
-// exposed app, dropping cards whose doctype the user may not read (ADR-0010 visibility).
-function curatedCards(apps: Set<string>, permitted: Set<string>): Contribution[] {
-  const out: Contribution[] = []
-  for (const id of APP_ORDER) {
-    if (!apps.has(id)) continue
-    APP[id].cards.forEach((card, order) => {
-      if (permitted.has(card.doctype))
-        out.push({ type: CARD, target: id, name: `${card.doctype}:${order}`, sourceApp: id, payload: card, order })
-    })
-  }
-  return out
+  return { ...curated, ...server }
 }
 
 // Decorate one server contribution with OS-native presentation; views/unknown pass through.
-export function decorate(c: Contribution, permitted: Set<string>): Contribution {
-  if (c.type === APP_T) return { ...c, payload: appPayloadFor(c.payload as AppDef, permitted) }
+export function decorate(c: Contribution): Contribution {
+  if (c.type === APP_T) return { ...c, payload: appPayloadFor(c.payload as AppDef) }
   if (c.type === DISPLAY) return { ...c, payload: { ...(c.payload as DoctypeMeta), ...osNativeMeta(c.target) } }
   return c
 }
 
 // Index the server registry directly (ADR-0011): decorate each contribution with the
-// OS-native overlay, then add the curated, visibility-filtered card collection.
+// OS-native overlay.
 export function overlayServer(server: OsRegistryData): Contribution[] {
-  const docs = keysOf(server, DISPLAY, (c) => c.target)
-  const apps = keysOf(server, APP_T, (c) => c.name)
-  const out = server.contributions.map((c) => decorate(c, docs))
-  out.push(...curatedCards(apps, docs))
-  return out
+  return server.contributions.map(decorate)
 }

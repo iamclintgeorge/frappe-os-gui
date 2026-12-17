@@ -33,6 +33,11 @@ does not change Desk: every change lives in `frappe/os_core/` and `frappe-os/`.
   (`workspace_sidebar_item`). The default is the workspace the app's Desk route opens
   (`/app/build` → Build). The `OS Workspace` doctype and its seeding are gone; a patch drops the
   table. Singles and child tables are left out until the OS can open them.
+- **Boot registry doctypes:** the doctypes in the user's Desk sidebars, not a fixed list. Any other
+  doctype still resolves on demand.
+- **Dashboard cards:** a workspace's cards are Desk's Number Cards for it, permission-checked like
+  Desk, valued by Desk's `number_card.get_result`. Report and Custom cards and cards with dynamic
+  filters (JavaScript Desk evaluates in the browser) are left out for now.
 
 ## What the OS still owns
 

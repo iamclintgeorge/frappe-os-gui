@@ -1,8 +1,8 @@
 <script setup lang="ts">
 // The app window's dashboard body: a greeting, a 4-up stat-card grid, a live "Recent
-// activity" feed, a Create action list, and the team panel. Card/recent definitions are
-// curated config; the values are live from the store, loaded when the dashboard renders /
-// the app changes. Styled on frappe-ui tokens; Button/Avatar come from frappe-ui.
+// activity" feed, a Create action list, and the team panel. The cards are Desk's Number Cards
+// for the window's workspace (ADR-0043), valued by Desk; the values load when the dashboard
+// renders / the app changes. Styled on frappe-ui tokens; Button/Avatar come from frappe-ui.
 //
 // The team panel lists the live site users (same source as App Settings ▸ Members);
 // the greeting is driven by the live boot user.
@@ -15,6 +15,7 @@ import { indicatorFor } from "@/indicators/indicator";
 // OsWindow feeds defineProps, so import it from the concrete module, not the @/types barrel
 // (its `export *` breaks @vue/compiler-sfc's macro resolver — see summary.md gotcha).
 import type { OsWindow, BuiltinSurface } from "@/surface/types";
+import { windowWorkspace } from "@/surface";
 
 const props = defineProps<{ win: OsWindow }>();
 const os = useOS();
@@ -26,20 +27,21 @@ const greeting = computed(() => greetingFor(os.state.userName));
 const dateLine = computed(
 	() => os.clockText.value.replace(/\s\d.*$/, "") + " · " + app.value.name,
 );
-// Dashboard cards: curated label/sub from config, value live from card_value (count, or a
-// sum when the card names a fieldname). Recents: the app's recentDoctype, newest first, off
-// the live list cache. Both load when the dashboard renders / the app changes.
+// Dashboard cards: the window's workspace's Desk Number Cards, valued by Desk's get_result.
+// Recents: the app's recentDoctype, newest first, off the live list cache. Both load when the
+// dashboard renders / the app changes.
 function formatValue(value: unknown) {
 	const n = Number(value);
 	return isFinite(n) ? n.toLocaleString() : String(value);
 }
+const cards = computed(() => os.workspaceCards(s.value.appId!, windowWorkspace(props.win.id)));
 const stats = computed(() =>
-	(app.value.cards || []).map((card) => {
-		const value = os.countFor(card.doctype, card.filters, card.fieldname).data;
+	cards.value.map((card) => {
+		const value = os.numberCardFor(card.name).data;
 		const m = os.getMeta(card.doctype);
 		return {
 			label: card.label,
-			sub: card.sub,
+			sub: card.doctype,
 			doctype: card.doctype,
 			icon: m?.icon || ICON.table,
 			value: value == null ? "—" : formatValue(value),
@@ -82,11 +84,9 @@ const team = computed(() =>
 		})),
 );
 watch(
-	() => s.value.appId,
+	cards,
 	() => {
-		(app.value.cards || []).forEach((card) =>
-			os.loadCount(card.doctype, card.filters, card.fieldname),
-		);
+		cards.value.forEach((card) => os.loadNumberCard(card));
 		if (app.value.recentDoctype) {
 			os.loadList(app.value.recentDoctype);
 			os.loadFieldMeta(app.value.recentDoctype);
@@ -103,7 +103,7 @@ watch(
 		<div class="mb-[22px] text-[23px] font-semibold tracking-[-0.01em] text-ink-gray-9">
 			{{ greeting }}
 		</div>
-		<div class="mb-6 grid grid-cols-4 gap-[14px]">
+		<div v-if="stats.length" class="mb-6 grid grid-cols-4 gap-[14px]">
 			<div
 				v-for="(st, i) in stats"
 				:key="i"

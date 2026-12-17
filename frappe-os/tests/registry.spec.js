@@ -219,21 +219,9 @@ describe('views', () => {
   })
 })
 
-describe('cards', () => {
-  it('returns the dashboard-card collection for an app', () => {
-    const cards = useRegistry().cards('frappe')
-    expect(cards.length).toBe(4)
-    expect(cards[0].doctype).toBe('User')
-  })
-
-  it('is empty for an unknown app', () => {
-    expect(useRegistry().cards('nope')).toEqual([])
-  })
-})
-
 // Step 5 (ADR-0011): the registry is seeded at boot from the server-PROJECTED Registry —
 // the server payloads (label/title/columns/status from Desk meta) are indexed DIRECTLY,
-// and the client overlays OS-native presentation (branding/icons/status palettes/cards)
+// and the client overlays OS-native presentation (branding/icons/status palettes)
 // keyed by id. config/* is decoration, not the source of "what exists". Each spec uses
 // distinct doctypes/apps so the module-singleton index stays isolated; afterEach resets it.
 describe('applet contributions', () => {
@@ -333,13 +321,6 @@ describe('server-projected registry', () => {
     const crm = useRegistry().app('crm')
     expect(crm?.name).toBe('CRM Live') // server identity wins
     expect(crm?.hex).toBe('#0a9a8d') // curated branding overlaid
-  })
-
-  it('injects curated cards filtered to readable doctypes', () => {
-    initRegistry(boot([app('frappe', 'Frappe'), display('User', { label: 'User', titleField: 'name' })]))
-    const cards = useRegistry().cards('frappe')
-    expect(cards.length).toBeGreaterThan(0)
-    expect(cards.every((c) => c.doctype === 'User')).toBe(true) // only the readable-doctype card
   })
 
   it('serves builtin views from the server doctype-view contributions', () => {

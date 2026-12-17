@@ -6,11 +6,11 @@
 // the curated getMeta — the records here carry no display knowledge.
 
 import { reactive } from 'vue'
-import { getList, getDoc, getDoctypeMeta, saveDoc as apiSaveDoc, createDoc as apiCreateDoc, bulkUpdate as apiBulkUpdate, cardValue } from '@/data/api'
+import { getList, getDoc, getDoctypeMeta, saveDoc as apiSaveDoc, createDoc as apiCreateDoc, bulkUpdate as apiBulkUpdate, cardValue, numberCardValue } from '@/data/api'
 import { watchTask, type TaskWatch } from '@/data/realtime'
 import { notify } from '@/data/notify'
 import { registerScopedContributions } from '@/registry'
-import type { CacheEntry, ListFilters, FrappeDoc, GetListOptions, BulkUpdateResult, DoctypeMetaPayload } from '@/types'
+import type { CacheEntry, ListFilters, FrappeDoc, GetListOptions, BulkUpdateResult, DoctypeMetaPayload, DeskCard } from '@/types'
 
 // A list entry carries, beside the reactive slot, the doctype and the SHAPE it was last
 // fetched with — so a context-free write can find and replay every open window of that
@@ -28,6 +28,7 @@ interface ListEntry extends CacheEntry<FrappeDoc[]> {
 const lists = reactive<Record<string, ListEntry>>({})
 const docs = reactive<Record<string, CacheEntry<FrappeDoc | null>>>({}) // "doctype/name" -> entry, data is the doc
 const counts = reactive<Record<string, CacheEntry<number | null>>>({}) // cache key -> entry, data is a number
+const numberCards = reactive<Record<string, CacheEntry<number | null>>>({}) // Desk Number Card name -> its value
 const fieldMetas = reactive<Record<string, CacheEntry<DoctypeMetaPayload | null>>>({}) // doctype -> entry, data is the live doctype meta
 
 const entry = <T>(data: T): CacheEntry<T> => ({ loading: false, data, error: null })
@@ -115,6 +116,26 @@ export async function loadCount(doctype: string, filters?: ListFilters, fieldnam
   state.error = null
   try {
     state.data = await cardValue(doctype, filters, fieldname)
+  } catch (e) {
+    state.error = (e as Error).message
+  } finally {
+    state.loading = false
+  }
+  return state
+}
+
+// A Desk Number Card's value (ADR-0043), keyed by the card's name.
+export function numberCardFor(name: string): CacheEntry<number | null> {
+  if (!numberCards[name]) numberCards[name] = entry<number | null>(null)
+  return numberCards[name]
+}
+
+export async function loadNumberCard(card: DeskCard): Promise<CacheEntry<number | null>> {
+  const state = numberCardFor(card.name)
+  state.loading = true
+  state.error = null
+  try {
+    state.data = await numberCardValue(card)
   } catch (e) {
     state.error = (e as Error).message
   } finally {

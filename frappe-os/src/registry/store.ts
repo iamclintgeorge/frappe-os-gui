@@ -10,10 +10,10 @@ import { addToIndex, indexContributions, rebuildScopedViews } from './index-buil
 import type { RegistryIndex } from './index-builder'
 import { loadApplet } from './applets'
 import type { AppletInfo, AppletKind } from './applets'
-import { ACTION, APPLET, COMMAND, DISPLAY } from './extension-points'
+import { ACTION, APPLET, COMMAND } from './extension-points'
 import type { Component } from 'vue'
 import type {
-  Action, AppDef, AppKind, BootData, Card, Command, Contribution, DoctypeMeta, DoctypeViewPayload, MenuDef, SurfaceRef, WorkspaceInfo,
+  Action, AppDef, AppKind, BootData, Command, Contribution, DeskCard, DoctypeMeta, DoctypeViewPayload, MenuDef, SurfaceRef, WorkspaceInfo,
 } from '@/types'
 
 function buildIndex(boot?: BootData | null): RegistryIndex {
@@ -55,8 +55,7 @@ export function appForDoctype(doctype: string): string {
 // booted one — the OS-native overlay still applies when config/* curates the doctype.
 export function registerDoctype(contribs: Contribution[]): void {
   const ix = ensureIndex()
-  const docs = new Set(contribs.filter((c) => c.type === DISPLAY).map((c) => c.target))
-  for (const c of contribs) addToIndex(ix, decorate(c, docs))
+  for (const c of contribs) addToIndex(ix, decorate(c))
 }
 
 // Fold a doctype's live-meta scoped Actions/Commands (ADR-0032) into the registry, keyed by
@@ -197,6 +196,14 @@ export function appDoctypes(appId: string): string[] {
 // The default workspace's doctypes (ADR-0042): the `is_default` group's set, falling back to the
 // first group's when none is flagged. The app dashboard's "Create" list and the menu-bar
 // "show as list" target read this.
+// The dashboard cards for a window (ADR-0043): its workspace's Desk Number Cards, or the app's
+// default workspace's when the window has no workspace (the app hub).
+export function workspaceCards(appId: string, workspaceId?: string): DeskCard[] {
+  const groups = workspaceGroups(appId)
+  const workspace = groups.find((w) => w.id === workspaceId) ?? groups.find((w) => w.isDefault) ?? groups[0]
+  return workspace?.cards ?? []
+}
+
 export function defaultWorkspaceDoctypes(appId: string): string[] {
   const groups = workspaceGroups(appId)
   return ((groups.find((w) => w.isDefault) ?? groups[0])?.doctypes) ?? []
@@ -219,7 +226,6 @@ export function useRegistry() {
     appForDoctype,
     displayConfig: getMeta,
     views: (doctype: string): DoctypeViewPayload[] => ix.views[doctype] || [],
-    cards: (appId: string): Card[] => ix.cards[appId] || [],
     menus: appMenus,
     knownApplet,
     appletKind,

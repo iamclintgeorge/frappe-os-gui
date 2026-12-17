@@ -38,6 +38,11 @@ class TestAppWorkspaces(unittest.TestCase):
 		out = workspaces.app_workspaces(FRAPPE, lambda name: [])
 		self.assertEqual([w["isDefault"] for w in out], [False, True, False])
 
+	def test_each_workspace_carries_its_desk_cards(self):
+		cards = {"Users": [{"name": "Users"}]}
+		out = workspaces.app_workspaces(FRAPPE, lambda name: [], cards)
+		self.assertEqual([w["cards"] for w in out], [[], [], [{"name": "Users"}]])
+
 	def test_no_workspaces_yields_none(self):
 		self.assertEqual(workspaces.app_workspaces(GAMEPLAN, lambda name: []), [])
 
@@ -75,6 +80,9 @@ class TestGetWorkspaces(unittest.TestCase):
 				desk_apps, "workspace_sidebar", side_effect=lambda name: SIDEBARS.get(name.lower())
 			),
 			mock.patch.object(workspaces.frappe, "get_all", return_value=["DocType", "Report", "User"]),
+			mock.patch.object(
+				workspaces.number_cards, "workspace_cards", return_value={"Users": [{"name": "Users"}]}
+			),
 		):
 			out = workspaces.get_workspaces()
 		self.assertEqual(list(out), ["frappe"])
@@ -82,6 +90,7 @@ class TestGetWorkspaces(unittest.TestCase):
 		self.assertEqual(by_id["build"]["doctypes"], ["DocType", "Report"])
 		self.assertEqual(by_id["users"]["doctypes"], ["User"])
 		self.assertEqual(by_id["automation"]["doctypes"], [])
+		self.assertEqual(by_id["users"]["cards"], [{"name": "Users"}])
 
 
 if __name__ == "__main__":

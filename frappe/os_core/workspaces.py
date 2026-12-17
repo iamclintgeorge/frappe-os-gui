@@ -1,14 +1,14 @@
 # Copyright (c) 2026, Frappe Technologies Pvt. Ltd. and Contributors
 # License: MIT. See LICENSE
 #
-# Workspaces (ADR-0042, ADR-0043): each app's workspaces are exactly the ones Desk lists for it, and
+# Workspaces (ADR-0042, ADR-0043): each app's workspaces are exactly the ones Desk lists for it,
 # each workspace's doctypes are the doctype links in Desk's own sidebar for it, already permission-
-# filtered by Desk. The OS keeps no workspace table. A workspace opens as its own window, identified
+# filtered by Desk, and its dashboard cards are Desk's Number Cards for it. The OS keeps no workspace table. A workspace opens as its own window, identified
 # by (app, workspace id); the id is the workspace name scrubbed, so URLs stay stable and readable.
 
 import frappe
 from frappe import _
-from frappe.os_core import desk_apps
+from frappe.os_core import desk_apps, number_cards
 from frappe.utils.caching import request_cache
 
 
@@ -16,17 +16,17 @@ from frappe.utils.caching import request_cache
 def get_workspaces():
 	"""The boot payload: {app: [workspace, ...]} for every Desk app that lists workspaces.
 	Request-cached: the boot payload and the registry both read it."""
+	apps = [app for app in desk_apps.desk_apps() if app.get("workspaces")]
 	sidebar_doctypes = _openable_sidebar_doctypes()
-	return {
-		app["app_name"]: app_workspaces(app, sidebar_doctypes)
-		for app in desk_apps.desk_apps()
-		if app.get("workspaces")
-	}
+	cards = number_cards.workspace_cards([name for app in apps for name in app["workspaces"]])
+	return {app["app_name"]: app_workspaces(app, sidebar_doctypes, cards) for app in apps}
 
 
-def app_workspaces(app, doctypes_for):
+def app_workspaces(app, doctypes_for, cards=None):
 	"""Pure: one Desk app entry → its workspaces in Desk's order. `doctypes_for(name)` gives a
-	workspace's sidebar doctypes. The default is the workspace the app's Desk route opens."""
+	workspace's sidebar doctypes and `cards` maps a workspace name to its dashboard cards. The
+	default is the workspace the app's Desk route opens."""
+	cards = cards or {}
 	names = app.get("workspaces") or []
 	default = default_workspace(names, app.get("app_route"))
 	return [
@@ -35,6 +35,7 @@ def app_workspaces(app, doctypes_for):
 			"label": _(name),
 			"isDefault": name == default,
 			"doctypes": doctypes_for(name),
+			"cards": cards.get(name, []),
 		}
 		for name in names
 	]

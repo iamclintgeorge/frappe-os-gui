@@ -5,7 +5,6 @@
 export const APP_T = 'app'
 export const DISPLAY = 'display-config'
 export const VIEW = 'doctype-view'
-export const CARD = 'dashboard-card'
 export const APPLET = 'applet'
 export const COMMAND = 'command'   // the Action model's verb (CONTEXT.md → Command)
 export const ACTION = 'action'     // a verb's placement into a Region (CONTEXT.md → Action)

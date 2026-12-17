@@ -1,11 +1,6 @@
-// Curated app registry for the installed apps (frappe, erpnext, crm). Display only:
-// branding and dashboard card DEFINITIONS. Card values are NOT stored here — they come
-// live from card_value (count, or sum of `fieldname`). Doctype→app ownership and workspace
-// grouping are NOT here either — they ride boot workspace data (ADR-0042).
-//
-// On a card: { label, sub, doctype, filters?, fieldname? }. `filters`/`fieldname`
-// marked `verify` are curated guesses to reconcile against live meta in Phase 4;
-// cards without them are plain counts and always safe.
+// Curated app registry for the installed apps (frappe, erpnext, crm). Display only: branding.
+// Dashboard cards are Desk's Number Cards (ADR-0043); doctype→app ownership and workspace grouping
+// ride boot workspace data (ADR-0042).
 
 // App logos use the same source as Desk: each app's `app_logo_url` (hooks.py),
 // served by Frappe at a stable absolute path independent of the OS build base.
@@ -22,12 +17,6 @@ export const APP: Record<string, AppDef> = {
     hasDashboard: true,
     dashTitle: 'Home',
     recentDoctype: 'ToDo',
-    cards: [
-      { label: 'Users', sub: 'in this site', doctype: 'User' },
-      { label: 'Open to-dos', sub: 'assigned tasks', doctype: 'ToDo', filters: { status: 'Open' } },
-      { label: 'Files', sub: 'uploaded', doctype: 'File' },
-      { label: 'Roles', sub: 'across apps', doctype: 'Role' },
-    ],
   },
   crm: {
     id: 'crm',
@@ -38,12 +27,6 @@ export const APP: Record<string, AppDef> = {
     hasDashboard: true,
     dashTitle: 'Overview',
     recentDoctype: 'CRM Lead',
-    cards: [
-      { label: 'Open leads', sub: 'in the pipeline', doctype: 'CRM Lead', filters: { status: 'Open' } }, // verify status value
-      { label: 'Pipeline value', sub: 'across deals', doctype: 'CRM Deal', fieldname: 'annual_revenue' }, // verify fieldname
-      { label: 'Deals', sub: 'in progress', doctype: 'CRM Deal' },
-      { label: 'Tasks', sub: 'to follow up', doctype: 'CRM Task' },
-    ],
   },
   erpnext: {
     id: 'erpnext',
@@ -54,12 +37,6 @@ export const APP: Record<string, AppDef> = {
     hasDashboard: true,
     dashTitle: 'Overview',
     recentDoctype: 'Sales Invoice',
-    cards: [
-      { label: 'Receivables', sub: 'outstanding', doctype: 'Sales Invoice', filters: { status: ['in', ['Unpaid', 'Overdue', 'Partly Paid']] }, fieldname: 'outstanding_amount' },
-      { label: 'Open orders', sub: 'to fulfil', doctype: 'Sales Order' },
-      { label: 'Items', sub: 'in catalog', doctype: 'Item' },
-      { label: 'Overdue', sub: 'past due date', doctype: 'Sales Invoice', filters: { status: 'Overdue' } },
-    ],
   },
 }
 

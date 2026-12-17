@@ -1,7 +1,7 @@
 // Minimal Frappe data layer for Frappe OS (ported from the /x shell's api.js).
 // Reads go through whitelisted GET calls (no CSRF needed); writes use the REST
 // resource API with the CSRF token from boot.
-import type { ListFilters, FrappeDoc, GetListOptions, OsRegistryData, DoctypeMetaPayload } from '@/types'
+import type { ListFilters, FrappeDoc, GetListOptions, OsRegistryData, DoctypeMetaPayload, DeskCard } from '@/types'
 import { isSessionExpired, onSessionExpired } from './session-expiry'
 
 // The server seeds the CSRF token onto the global as a fallback for direct page loads.
@@ -182,7 +182,20 @@ export async function resolveDoctype(doctype: string): Promise<OsRegistryData | 
   return call('frappe.os_core.registry.resolve_doctype', { doctype })
 }
 
-// Live dashboard card value: a count, or a sum of `fieldname` when given.
+// A Desk Number Card's value, computed by Desk's own `get_result`, so it matches Desk (ADR-0043).
+export async function numberCardValue(card: DeskCard): Promise<number> {
+  return call('frappe.desk.doctype.number_card.number_card.get_result', {
+    doc: {
+      document_type: card.doctype,
+      function: card.function,
+      aggregate_function_based_on: card.aggregateField,
+      parent_document_type: card.parentDoctype,
+    },
+    filters: card.filters,
+  })
+}
+
+// Live count of a doctype's rows (list and sidebar counts), or a sum of `fieldname` when given.
 export async function cardValue(
   doctype: string,
   filters?: ListFilters,
