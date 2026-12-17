@@ -90,12 +90,21 @@ export function startDrag(id: string, e: PointerEvent): void {
   const g = geoMap.value[id] || {}
   if (g.max || (state.split && (state.split[0] === id || state.split[1] === id))) return
   e.preventDefault()
+  capturePointer(e)
   drag = { id, sx: e.clientX, sy: e.clientY, ox: g.x || 0, oy: g.y || 0 }
   document.body.style.userSelect = 'none'
 }
 
+// Route every later move/release of this pointer to the pressed element, even over an iframe (a
+// framed applet) or outside the page, so the window-level listeners always see the release.
+function capturePointer(e: PointerEvent): void {
+  const target = e.currentTarget as Element | null
+  if (target?.setPointerCapture && e.pointerId != null) target.setPointerCapture(e.pointerId)
+}
+
 export function startResize(id: string, dir: ResizeDir, e: PointerEvent): void {
   e.preventDefault(); e.stopPropagation()
+  capturePointer(e)
   const g = geoMap.value[id] || {}
   resize = { id, dir, sx: e.clientX, sy: e.clientY, ox: g.x || 0, oy: g.y || 0, ow: g.w || 760, oh: g.h || 600 }
   document.body.style.userSelect = 'none'
@@ -164,6 +173,9 @@ export function onPointerMove(e: PointerEvent): void {
     const hidden = pos === 'left' ? 'translateX(-155%)' : pos === 'right' ? 'translateX(155%)' : 'translateY(155%)'
     dockRef.el.style.transform = dockShown ? '' : hidden
   }
+  // A move with no button held means the release happened where we could not hear it (outside the
+  // page, or before capture took hold): end the gesture instead of letting the window stick.
+  if ((drag || resize || iconDrag) && e.buttons === 0) { onPointerUp(); return }
   if (drag) setGeo(drag.id, { x: Math.max(0, drag.ox + (e.clientX - drag.sx)), y: Math.max(34, drag.oy + (e.clientY - drag.sy)) })
   else if (resize) setGeo(resize.id, resizePatch(resize, e))
   else if (iconDrag) {
