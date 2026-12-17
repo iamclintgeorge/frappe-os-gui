@@ -1,6 +1,6 @@
-// On-demand doctype resolution: fold an uncurated-but-real doctype into the live registry so a
-// deep link to any DocType opens its list — the boot registry ships only the curated set
-// (REGISTRY_DOCTYPES). This orchestration lives in the data layer because it bridges the network
+// On-demand doctype resolution: fold a real doctype that no Desk sidebar lists into the live
+// registry so a deep link to any DocType opens its list — the boot registry ships only the Desk
+// sidebar doctypes (registry_doctypes, ADR-0043). This orchestration lives in the data layer because it bridges the network
 // seam (resolveDoctype) and the registry index (registerDoctype) the pure route-map can't cross.
 import { resolveDoctype } from './api'
 import { asServerRegistry, getMeta, registerDoctype } from '@/registry'

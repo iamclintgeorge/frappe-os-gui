@@ -14,6 +14,8 @@ import unittest.mock as mock
 import frappe
 from frappe.os_core import contributions, registry
 
+DESK_DOCTYPES = ["User", "Role", "ToDo"]
+
 
 class TestResolveDoctypeEnvelope(unittest.TestCase):
 	"""resolve_doctype returns the SAME `{schemaVersion, contributions}` envelope get_registry
@@ -48,6 +50,7 @@ class TestGetRegistryEnvelope(unittest.TestCase):
 
 	def test_wraps_the_contribution_list_in_the_schema_envelope(self):
 		with mock.patch.object(contributions, "_installed_os_apps", return_value=[]), \
+			mock.patch.object(registry, "registry_doctypes", return_value=DESK_DOCTYPES), \
 			mock.patch.object(contributions, "applet_contributions", return_value=[]), \
 			mock.patch.object(contributions, "command_contributions", return_value=[]), \
 			mock.patch.object(contributions, "action_contributions", return_value=[]), \
@@ -58,10 +61,11 @@ class TestGetRegistryEnvelope(unittest.TestCase):
 		self.assertEqual(out["schemaVersion"], 1)
 
 	def test_includes_only_readable_doctypes(self):
-		# ToDo is readable, everything else in REGISTRY_DOCTYPES is forbidden → only ToDo's slice
+		# ToDo is readable, every other Desk doctype is forbidden → only ToDo's slice
 		# reaches the envelope, and _doctype_contributions is invoked exactly once.
 		todo_slice = [{"type": "display-config", "target": "ToDo", "name": "display"}]
 		with mock.patch.object(contributions, "_installed_os_apps", return_value=[]), \
+			mock.patch.object(registry, "registry_doctypes", return_value=DESK_DOCTYPES), \
 			mock.patch.object(contributions, "applet_contributions", return_value=[]), \
 			mock.patch.object(contributions, "command_contributions", return_value=[]), \
 			mock.patch.object(contributions, "action_contributions", return_value=[]), \
@@ -119,29 +123,36 @@ class TestGetPermissions(unittest.TestCase):
 		def has_perm(doctype, ptype):
 			return doctype == "ToDo" and ptype == "read"
 
-		with mock.patch.object(registry, "readable_meta", side_effect=lambda dt: object() if dt == "ToDo" else None), \
+		with mock.patch.object(registry, "registry_doctypes", return_value=DESK_DOCTYPES), \
+			mock.patch.object(registry, "readable_meta", side_effect=lambda dt: object() if dt == "ToDo" else None), \
 			mock.patch.object(registry.frappe, "has_permission", side_effect=has_perm):
 			perms = registry.get_permissions()
 		self.assertEqual(set(perms.keys()), {"ToDo"})
 		self.assertEqual(perms["ToDo"], {"read": True, "write": False, "create": False, "delete": False})
 
-	def test_only_surfaces_curated_registry_doctypes(self):
-		with mock.patch.object(registry, "readable_meta", return_value=object()), \
+	def test_only_surfaces_desk_sidebar_doctypes(self):
+		with mock.patch.object(registry, "registry_doctypes", return_value=DESK_DOCTYPES), \
+			mock.patch.object(registry, "readable_meta", return_value=object()), \
 			mock.patch.object(registry.frappe, "has_permission", return_value=True):
 			perms = registry.get_permissions()
-		self.assertEqual(set(perms.keys()), set(registry.REGISTRY_DOCTYPES))
+		self.assertEqual(set(perms.keys()), set(DESK_DOCTYPES))
 
 
 class TestRegistryDoctypes(unittest.TestCase):
-	"""The curated exposure list is the one place `what exists` is decided for the OS (ADR-0010),
-	mirroring the frontend config — so it stays duplicate-free and covers the frappe core."""
+	"""ADR-0043: the boot registry carries exactly the doctypes Desk's sidebars show the user, in
+	Desk's order, each once — no curated list."""
 
-	def test_curated_list_has_no_duplicates(self):
-		self.assertEqual(len(registry.REGISTRY_DOCTYPES), len(set(registry.REGISTRY_DOCTYPES)))
+	def test_union_of_workspace_doctypes_in_order_without_repeats(self):
+		desk = {
+			"frappe": [{"doctypes": ["User", "Role"]}, {"doctypes": ["Role", "ToDo"]}],
+			"buzz": [{"doctypes": ["Buzz Event", "User"]}],
+		}
+		with mock.patch.object(registry.workspaces, "get_workspaces", return_value=desk):
+			self.assertEqual(registry.registry_doctypes(), ["User", "Role", "ToDo", "Buzz Event"])
 
-	def test_covers_the_frappe_core_doctypes(self):
-		for doctype in ("User", "Role", "ToDo", "File"):
-			self.assertIn(doctype, registry.REGISTRY_DOCTYPES)
+	def test_no_desk_workspaces_means_no_doctypes(self):
+		with mock.patch.object(registry.workspaces, "get_workspaces", return_value={}):
+			self.assertEqual(registry.registry_doctypes(), [])
 
 
 if __name__ == "__main__":

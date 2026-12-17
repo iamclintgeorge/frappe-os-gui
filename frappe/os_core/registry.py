@@ -3,46 +3,23 @@
 #
 # The OS Registry (ADR-0005/0010): the merged, permission-filtered contribution list the desktop
 # boots with. This module assembles it — app identity + default surface and each app's applet /
-# command / action contributions (projected in `contributions.py`) joined with the curated
+# command / action contributions (projected in `contributions.py`) joined with the Desk sidebar
 # doctypes' display-config + view contributions — and serves one doctype on demand (resolve_doctype).
 
 import frappe
 from frappe import _
-from frappe.os_core import contributions, manifest
+from frappe.os_core import contributions, manifest, workspaces
 from frappe.os_core.common import readable_meta
 
-# Doctypes Frappe OS should expose, mirroring the curated frontend config
-# (frappe-os/src/config/doctypes.js). Each is permission- and existence-checked at
-# registry build time, so entries for an app that isn't installed are skipped quietly.
-REGISTRY_DOCTYPES = [
-	# Frappe
-	"User",
-	"Role",
-	"ToDo",
-	"File",
-	"Notification Log",
-	"Comment",
-	"Web Page",
-	"Blog Post",
-	# CRM
-	"CRM Lead",
-	"CRM Deal",
-	"CRM Organization",
-	"CRM Task",
-	"Contact",
-	"Note",
-	# ERPNext
-	"Sales Invoice",
-	"Sales Order",
-	"Quotation",
-	"Customer",
-	"Item",
-	"Warehouse",
-	"Stock Entry",
-	"Delivery Note",
-	"Payment Entry",
-	"Journal Entry",
-]
+
+def registry_doctypes():
+	"""The doctypes the boot registry carries: those Desk's sidebars show this user, in Desk's
+	order, each once (ADR-0043). Any other doctype is resolved on demand (`resolve_doctype`)."""
+	ordered = []
+	for app_workspaces in workspaces.get_workspaces().values():
+		for workspace in app_workspaces:
+			ordered.extend(doctype for doctype in workspace["doctypes"] if doctype not in ordered)
+	return ordered
 
 
 def _app_of(meta):
@@ -84,7 +61,7 @@ def _doctype_property_setters():
 	doctype. Field-level setters stay baked into meta (not patched here) — see ADR-0007."""
 	rows = frappe.get_all(
 		"Property Setter",
-		filters={"doc_type": ["in", REGISTRY_DOCTYPES], "doctype_or_field": "DocType"},
+		filters={"doc_type": ["in", registry_doctypes()], "doctype_or_field": "DocType"},
 		fields=["doc_type", "property", "value"],
 	)
 	grouped = {}
@@ -95,7 +72,7 @@ def _doctype_property_setters():
 
 def _property_setters_of(doctype):
 	"""One doctype's doctype-level Property Setters — the on-demand analog of
-	_doctype_property_setters (which batches the whole curated registry at boot)."""
+	_doctype_property_setters (which batches the whole boot registry at once)."""
 	return frappe.get_all(
 		"Property Setter",
 		filters={"doc_type": doctype, "doctype_or_field": "DocType"},
@@ -164,7 +141,7 @@ def get_registry():
 		if surface:
 			rows.append(surface)
 	property_setters = _doctype_property_setters()
-	for doctype in REGISTRY_DOCTYPES:
+	for doctype in registry_doctypes():
 		meta = readable_meta(doctype)
 		if not meta:
 			continue
@@ -179,7 +156,7 @@ def get_registry():
 @frappe.whitelist()
 def resolve_doctype(doctype: str):
 	"""Registry contributions for ONE doctype, resolved on demand — the deep-link path for a
-	real doctype the curated boot registry omits, so /os/<app>/<Any DocType> opens its list.
+	real doctype the boot registry omits (not in a Desk sidebar), so /os/<app>/<Any DocType> opens its list.
 	Returns the SAME `{schemaVersion, contributions}` envelope get_registry emits (the client
 	unwraps it through the same tolerant parser and folds the contributions into its live index),
 	or None when the doctype is missing or the user may not read it — letting the client fall back
@@ -196,7 +173,7 @@ def get_permissions():
 	"""Standard per-doctype permission map (read/write/create/delete) so the desktop can
 	gate actions upfront; the server stays the enforcement boundary (ADR-0010)."""
 	perms = {}
-	for doctype in REGISTRY_DOCTYPES:
+	for doctype in registry_doctypes():
 		if not readable_meta(doctype):
 			continue
 		perms[doctype] = {

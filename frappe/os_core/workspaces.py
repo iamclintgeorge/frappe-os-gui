@@ -9,10 +9,13 @@
 import frappe
 from frappe import _
 from frappe.os_core import desk_apps
+from frappe.utils.caching import request_cache
 
 
+@request_cache
 def get_workspaces():
-	"""The boot payload: {app: [workspace, ...]} for every Desk app that lists workspaces."""
+	"""The boot payload: {app: [workspace, ...]} for every Desk app that lists workspaces.
+	Request-cached: the boot payload and the registry both read it."""
 	sidebar_doctypes = _openable_sidebar_doctypes()
 	return {
 		app["app_name"]: app_workspaces(app, sidebar_doctypes)
