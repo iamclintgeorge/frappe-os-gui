@@ -8,7 +8,7 @@
 # once; `registry.py` assembles these with the doctype views.
 
 import frappe
-from frappe.os_core import manifest
+from frappe.os_core import desk_apps, manifest
 
 
 def _os_app_decl(app):
@@ -18,10 +18,9 @@ def _os_app_decl(app):
 
 
 def _installed_os_apps():
-	"""Installed apps that opt into Frappe OS by shipping an `os/app.json` manifest (ADR-0030).
-	Opt-in *is* the folder — there is no hardcoded core list; an app without one is not an OS app.
-	Ordered by install order (frappe first), which drives the apps screen + contribution order."""
-	return manifest.installed_os_apps()
+	"""The apps Frappe OS shows: exactly the ones Desk's app switcher shows this user, in Desk's
+	order (ADR-0043). An app's `os/` manifest only adds OS extras; it never decides membership."""
+	return desk_apps.app_names()
 
 
 # Optional OS-native presentation keys an app manifest may carry beyond title/logo, copied through
@@ -36,10 +35,11 @@ def _app_contribution(app, order):
 	*opt-in + identity* half; its `default_surface` field layers as a separate contribution.
 	A logo/presentation key is carried only when declared, so a curated app keeps its config/apps.ts
 	value (the client merges curated ⊕ server)."""
+	desk = desk_apps.desk_app(app) or {}
 	decl = _os_app_decl(app)
-	payload = {"id": app, "name": decl.get("title") or app.title()}
-	if decl.get("logo"):
-		payload["logo"] = decl["logo"]
+	payload = {"id": app, "name": desk.get("app_title") or app.title()}
+	if desk.get("app_logo_url"):
+		payload["logo"] = desk["app_logo_url"]
 	for key in _APP_PRESENTATION_KEYS:
 		if decl.get(key):
 			payload[key] = decl[key]
@@ -75,13 +75,21 @@ def _default_surface_contribution(app):
 	touching only the landing and never the logo. The payload is the stable, app-qualified surface
 	REFERENCE vocabulary; shape is validated, a malformed ref is logged and dropped (never crashes
 	boot). None when the app declares no default_surface — it then rides the resolver fallback."""
-	ref = _os_app_decl(app).get("default_surface")
+	ref = _os_app_decl(app).get("default_surface") or _framed_default(app)
 	if ref is None:
 		return None
 	if not _valid_surface_ref(ref):
 		frappe.logger("frappe_os").warning(f"Skipped malformed app.json default_surface from {app}: {ref!r}")
 		return None
 	return {"type": "default-surface", "target": app, "name": "default", "sourceApp": app, "payload": ref, "order": 0}
+
+
+def _framed_default(app):
+	"""An app whose Desk route is its own frontend (Gameplan's /g) lands on its framed applet."""
+	desk = desk_apps.desk_app(app) or {}
+	if desk_apps.is_desk_route(desk.get("app_route")):
+		return None
+	return {"applet": desk_apps.framed_applet_id(app)}
 
 
 def _valid_contribution(spec, required, app, source):
@@ -172,7 +180,28 @@ def applet_contributions():
 			"nav": spec.get("nav", False),
 		}
 
-	return _manifest_folder_contributions("applets", ("appletId", "fileName"), project)
+	return _manifest_folder_contributions("applets", ("appletId", "fileName"), project) + framed_applet_contributions()
+
+
+def framed_applet_contributions():
+	"""One generated framed applet per Desk app whose route is its own frontend (ADR-0043), so the
+	OS can open Gameplan's /g or Raven's /raven with no applet file shipped by the app."""
+	rows = []
+	for app in desk_apps.desk_apps():
+		name = app["app_name"]
+		if desk_apps.is_desk_route(app.get("app_route")) or _os_app_decl(name).get("default_surface"):
+			continue
+		applet_id = desk_apps.framed_applet_id(name)
+		payload = {
+			"appletId": applet_id,
+			"appId": name,
+			"label": app.get("app_title") or name,
+			"kind": "framed",
+			"nav": False,
+			"route": app["app_route"],
+		}
+		rows.append({"type": "applet", "target": "", "name": applet_id, "sourceApp": name, "payload": payload, "order": 0})
+	return rows
 
 
 def command_contributions():

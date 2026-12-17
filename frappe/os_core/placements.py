@@ -6,23 +6,19 @@
 # placement write path. The merge is pure (injected permission gate) so it is testable with no site.
 
 import frappe
-
+from frappe.os_core import desk_apps
 from frappe.os_core.common import canonical_json, layer_rows, ref_key, ref_visible, upsert
 
-# The App-default baseline — OS-shipped pins reproducing today's desktop set for a fresh user
-# (the desktop analog of APP_ORDER). OS-owned for v1; each is a structural placement (region +
-# surface reference + position), its presentation overlaid client-side from the reference. The
-# two seed icons land on the frappe and erpnext apps; a ref to an app the viewer can't see is
-# dropped by the resolver, so an uninstalled app simply yields one fewer icon.
-APP_DEFAULT_PLACEMENTS = [
-	{"region": "desktop", "ref": {"app": "frappe"}, "position": {"column": 0, "row": 0}},
-	{"region": "desktop", "ref": {"app": "erpnext"}, "position": {"column": 0, "row": 1}},
-	# Dock baseline — reproduces today's APP_ORDER (frappe, crm, erpnext) as pinned dock items
-	# for a fresh user. Bare-app refs; the resolver drops any app the viewer can't see.
-	{"region": "dock", "ref": {"app": "frappe"}, "position": {"order": 0}},
-	{"region": "dock", "ref": {"app": "crm"}, "position": {"order": 1}},
-	{"region": "dock", "ref": {"app": "erpnext"}, "position": {"order": 2}},
-]
+
+def app_default_placements(app_names):
+	"""The App-default baseline (ADR-0023, ADR-0043): every app Desk shows, in Desk's order, pinned
+	on the desktop and the dock. Desk decides which apps exist; the OS only arranges them."""
+	desktop = [
+		{"region": "desktop", "ref": {"app": app}, "position": {"column": 0, "row": row}}
+		for row, app in enumerate(app_names)
+	]
+	dock = [{"region": "dock", "ref": {"app": app}, "position": {"order": order}} for order, app in enumerate(app_names)]
+	return desktop + dock
 
 
 def merge_placements(baseline, site, overrides, can_see):
@@ -97,7 +93,8 @@ def get_placements():
 	"""The resolved desktop/dock placement list for the boot payload (ADR-0023): App-default
 	baseline ∪ role-scoped Site ⊕ User overrides, permission-gated. The frontend receives only this
 	merged result and never sees the layers; its sole write path is its own User-layer overrides."""
-	return merge_placements(APP_DEFAULT_PLACEMENTS, _site_placements(), _user_overrides(), ref_visible)
+	baseline = app_default_placements(desk_apps.app_names())
+	return merge_placements(baseline, _site_placements(), _user_overrides(), ref_visible)
 
 
 def _own_override(region, ref):

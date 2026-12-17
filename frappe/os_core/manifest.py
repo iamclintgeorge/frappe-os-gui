@@ -110,12 +110,3 @@ def doctype_manifest(doctype, module):
 		app_of_module(module), frappe.scrub(module), "doctype", frappe.scrub(doctype), MANIFEST_DIR
 	)
 	return _read_scopes(directory, DOCTYPE_MANIFEST_SCOPES)
-
-
-@request_cache
-def installed_os_apps():
-	"""Installed apps that opt into Frappe OS by shipping `os/app.json` (ADR-0030). Opt-in is the
-	folder; there is no central list. Ordered by install order (frappe first), which drives the
-	apps screen and contribution order. Request-cached — every boot re-derives this set several
-	times."""
-	return [app for app in frappe.get_installed_apps() if app_declaration(app)]

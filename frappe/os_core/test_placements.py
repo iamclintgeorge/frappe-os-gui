@@ -148,5 +148,23 @@ class TestDeletePlacementOverride(unittest.TestCase):
 		self.assertEqual(result, {"deleted": False})
 
 
+class TestAppDefaultPlacements(unittest.TestCase):
+	"""ADR-0043: the baseline pins every Desk app, in Desk's order, and names no app itself."""
+
+	def test_pins_each_app_on_desktop_and_dock_in_order(self):
+		self.assertEqual(
+			placements.app_default_placements(["frappe", "gameplan"]),
+			[
+				{"region": "desktop", "ref": {"app": "frappe"}, "position": {"column": 0, "row": 0}},
+				{"region": "desktop", "ref": {"app": "gameplan"}, "position": {"column": 0, "row": 1}},
+				{"region": "dock", "ref": {"app": "frappe"}, "position": {"order": 0}},
+				{"region": "dock", "ref": {"app": "gameplan"}, "position": {"order": 1}},
+			],
+		)
+
+	def test_no_desk_apps_means_no_pins(self):
+		self.assertEqual(placements.app_default_placements([]), [])
+
+
 if __name__ == "__main__":
 	unittest.main()

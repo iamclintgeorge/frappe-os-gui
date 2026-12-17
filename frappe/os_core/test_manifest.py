@@ -181,22 +181,5 @@ class TestDoctypeManifest(unittest.TestCase):
 		self.assertIn("columns", read["list"])
 
 
-class TestInstalledOsApps(unittest.TestCase):
-	"""Opt-in is the folder: only installed apps that ship `os/app.json` are OS apps."""
-
-	def test_filters_to_apps_that_ship_app_json(self):
-		import frappe
-
-		installed = frappe.get_installed_apps
-		declaration = manifest.app_declaration
-		frappe.get_installed_apps = lambda: ["frappe", "payments", "erpnext"]
-		manifest.app_declaration = lambda app: {"title": app} if app != "payments" else None
-		try:
-			self.assertEqual(manifest.installed_os_apps(), ["frappe", "erpnext"])
-		finally:
-			frappe.get_installed_apps = installed
-			manifest.app_declaration = declaration
-
-
 if __name__ == "__main__":
 	unittest.main()

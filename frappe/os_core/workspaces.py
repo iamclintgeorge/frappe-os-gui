@@ -12,7 +12,7 @@
 # is the seam the future per-user `OS Workspace Override` layer folds into (placements precedent).
 
 import frappe
-from frappe.os_core import manifest
+from frappe.os_core import desk_apps, manifest
 from frappe.os_core.common import layer_rows
 
 WORKSPACE_FIELDS = ["app", "workspace_id", "label", "module", "sequence", "hidden", "is_default"]
@@ -102,7 +102,7 @@ def seed_workspaces():
 	hides all survive, and a module added later gains its workspace on the next migrate. Then stamp
 	the app's default from `os/app.json`'s `default_workspace` (or the lowest-sequence module),
 	unless a default is already stamped — so a site's re-point is never overridden."""
-	for app in manifest.installed_os_apps():
+	for app in desk_apps.app_names():
 		modules = _app_modules(app)
 		for sequence, module in enumerate(modules):
 			_seed_workspace(app, module, sequence)

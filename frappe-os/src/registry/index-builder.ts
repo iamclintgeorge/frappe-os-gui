@@ -79,7 +79,7 @@ export function addToIndex(ix: RegistryIndex, c: Contribution): void {
     // `nav` is the ADR-0026 nav-rail capability, orthogonal to `kind`: the applet opts in, and
     // an omitted flag means NO rail (the OS never defaults nav on for an applet).
     ix.applets[p.appletId] = {
-      appId: p.appId, label: p.label, assetUrl: p.assetUrl, kind: p.kind ?? 'native', nav: p.nav ?? false,
+      appId: p.appId, label: p.label, assetUrl: p.assetUrl, route: p.route, kind: p.kind ?? 'native', nav: p.nav ?? false,
     }
   }
   // Command/Action are Collections (ADR-0007): each app's manifest-declared contributions

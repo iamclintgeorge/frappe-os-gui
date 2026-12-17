@@ -3,6 +3,7 @@
 // resolveApplet) live in ./store — they need the seeded index; this module is the leaf they and
 // the index-builder both draw the applet shapes from, so it depends on nothing in the registry.
 import type { Component } from 'vue'
+import { framedRoute } from '@/applets/FramedRoute'
 
 // The two applet kinds (ADR-0020), distinguished only by how the window content is produced:
 // a `native` applet renders a Vue component directly against the host; a `framed` applet is a
@@ -20,6 +21,8 @@ export interface AppletEntry {
   label: string
   load?: () => Promise<{ default: Component }>
   assetUrl?: string
+  // A Desk app's own frontend route (ADR-0043), shown in a generated iframe; no artifact to load.
+  route?: string
   kind: AppletKind
   // Whether this applet wants the OS app nav rail beside it (ADR-0026) — orthogonal to `kind`.
   nav: boolean
@@ -30,7 +33,8 @@ export interface AppletEntry {
 export interface AppletPayload {
   appletId: string
   appId: string
-  assetUrl: string
+  assetUrl?: string
+  route?: string
   label: string
   kind?: AppletKind
   // Whether the applet wants the nav rail (ADR-0026); absent on the wire → no rail.
@@ -56,6 +60,7 @@ type AppletImporter = (url: string) => Promise<{ default: Component }>
 const importByUrl: AppletImporter = (url) => import(/* @vite-ignore */ url)
 
 export async function loadApplet(entry: AppletEntry, importer: AppletImporter = importByUrl): Promise<Component> {
+  if (entry.route) return framedRoute(entry.route)
   const mod = entry.assetUrl ? await importer(entry.assetUrl) : await entry.load!()
   return mod.default
 }

@@ -8,7 +8,7 @@
 import json
 
 import frappe
-from frappe.os_core import manifest
+from frappe.os_core import desk_apps
 
 
 def readable_meta(doctype):
@@ -30,13 +30,13 @@ def ref_key(ref):
 def ref_visible(ref):
 	"""May the viewer see the surface a reference points at (ADR-0010)? A doctype reference is
 	gated by readable meta; every other shape (bare app / dashboard / applet) needs its owning app
-	to be an installed OS app the viewer participates in. A redirect never grants access."""
+	to be one Desk shows the viewer (ADR-0043). A redirect never grants access."""
 	if not isinstance(ref, dict):
 		return False
 	if ref.get("doctype"):
 		return readable_meta(ref["doctype"]) is not None
 	app = ref.get("app")
-	return bool(app) and app in manifest.installed_os_apps()
+	return bool(app) and app in desk_apps.app_names()
 
 
 def layer_rows(doctype, fields, filters=None, or_filters=None):

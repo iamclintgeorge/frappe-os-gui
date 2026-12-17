@@ -3,7 +3,7 @@
 #
 # Wallpapers (ADR-0036): the desktop-wallpaper catalog and the per-user selection. One OS Wallpaper
 # table holds two scopes — shipped `is_global` defaults available to everyone (seeded here, the
-# wallpaper analog of APP_DEFAULT_PLACEMENTS) and a user's own private uploads (owner-scoped). The
+# wallpaper analog of the placements baseline) and a user's own private uploads (owner-scoped). The
 # resolver unions global ∪ own into the boot payload; the *selected* wallpaper roams per-user in
 # frappe.defaults (like the preferred-shell choice), not on any row. The merge is pure so it is
 # testable with no site. The client's only writes are its own uploads, deletes, and its selection.
