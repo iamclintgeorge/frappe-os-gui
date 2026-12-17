@@ -88,10 +88,13 @@ const userName = computed(() => os.state.userName);
 // start below it at TOP=32), so wallpaper darkness alone decides legibility.
 const dark = computed(() => os.currentWp.value.dark);
 const barTextClass = computed(() => (dark.value ? "text-white" : "text-ink-gray-8"));
+// Frosted glass, macOS-style: a light tint over the wallpaper, blurred and saturated behind it,
+// with a hairline underneath. The tint follows the wallpaper's darkness so the ink stays legible.
 const barStyle = computed(() => ({
-	background: dark.value
-		? "linear-gradient(180deg, rgba(0,0,0,0.22) 0%, rgba(0,0,0,0) 100%)"
-		: "linear-gradient(180deg, rgba(255,255,255,0.5) 0%, rgba(255,255,255,0) 100%)",
+	background: dark.value ? "rgba(20,20,24,0.28)" : "rgba(255,255,255,0.45)",
+	backdropFilter: "blur(24px) saturate(180%)",
+	WebkitBackdropFilter: "blur(24px) saturate(180%)",
+	boxShadow: dark.value ? "inset 0 -1px 0 rgba(255,255,255,0.08)" : "inset 0 -1px 0 rgba(0,0,0,0.06)",
 }));
 const dividerClass = computed(() => (dark.value ? "bg-white/25" : "bg-black/10"));
 const iconHover = computed(() => (dark.value ? "hover:bg-white/20" : "hover:bg-black/10"));

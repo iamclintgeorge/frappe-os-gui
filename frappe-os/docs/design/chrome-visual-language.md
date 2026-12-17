@@ -35,9 +35,11 @@ Chrome that sits over the wallpaper flips its ink with the wallpaper's darkness
 a faint light scrim on light grounds. This is why a colored *or* a light wallpaper both
 read.
 
-- **Menu bar** (`components/MenuBar/MenuBar.vue`): transparent + soft top scrim (no frosted
-  glass, no bottom hairline). The bar only ever sits over the wallpaper (windows start below
-  it at `TOP=32`), so wallpaper darkness alone decides legibility. Menu buttons keep a
+- **Menu bar** (`components/MenuBar/MenuBar.vue`): frosted glass, macOS-style (changed
+  2026-12-17 at the user's request, the one deliberate exception to "no vibrancy"): a light
+  tint, `backdrop-filter: blur(24px) saturate(180%)`, and a hairline underneath. The bar only
+  ever sits over the wallpaper (windows start below it at `TOP=32`), so wallpaper darkness
+  alone decides the tint and ink. Menu buttons keep a
   full-height hit area (reaches the top screen edge) but render their hover highlight as an
   **inset `before:` pseudo-element** (`isolate` + `before:-z-10`), so the pill no longer
   fills the whole 32px bar height.
