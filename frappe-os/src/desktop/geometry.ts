@@ -68,7 +68,24 @@ const defSystemGeo = (i: number): Geo => ({ x: 290, y: 110, w: 780, h: 540, z: i
 // opens larger than Settings; also a singleton, so the by-index offset never applies.
 const defFinderGeo = (i: number): Geo => ({ x: 230, y: 96, w: 880, h: 580, z: i + 1, min: false, max: false })
 
-// Effective geometry per window: default-by-index merged with any saved patch.
+// Gap kept between a floating window and the desktop edges when it is fitted to the screen.
+const EDGE_GAP = 8
+
+// Fit a floating window inside the desktop: shrink it to the space below the menu bar, then move
+// it back on screen. Applied to defaults and saved geometry alike, so a window never overflows a
+// smaller or portrait display, and re-applied when the viewport resizes. Max/min windows are left
+// alone (maximize already sizes to the desktop).
+export function fitToDesktop(geo: Geo, desktopW: number, desktopH: number): Geo {
+  if (geo.max || geo.min) return geo
+  const w = Math.min(geo.w, Math.max(desktopW - 2 * EDGE_GAP, Math.min(MIN_W, desktopW)))
+  const h = Math.min(geo.h, Math.max(desktopH - TOP_BOUND - EDGE_GAP, Math.min(MIN_H, desktopH - TOP_BOUND)))
+  // A window that had to shrink is centred on that axis, so it keeps an even gap on both sides.
+  const x = w < geo.w ? Math.round((desktopW - w) / 2) : Math.min(Math.max(geo.x, 0), Math.max(desktopW - w, 0))
+  const y = h < geo.h ? TOP_BOUND : Math.min(Math.max(geo.y, TOP_BOUND), Math.max(desktopH - h, TOP_BOUND))
+  return { ...geo, x, y, w, h }
+}
+
+// Effective geometry per window: default-by-index merged with any saved patch, fitted to the desktop.
 export const geoMap = computed<Record<string, Geo>>(() => {
   const map: Record<string, Geo> = {}
   state.windows.forEach((w, i) => {
@@ -76,7 +93,7 @@ export const geoMap = computed<Record<string, Geo>>(() => {
     const base = role === 'app' ? defAppGeo(i)
       : role === 'settings' ? defSettingsGeo(i)
       : w.id === 'finder' ? defFinderGeo(i) : defSystemGeo(i)
-    map[w.id] = Object.assign(base, state.geo[w.id] || {})
+    map[w.id] = fitToDesktop(Object.assign(base, state.geo[w.id] || {}), desktopRef.w, desktopRef.h)
   })
   return map
 })
