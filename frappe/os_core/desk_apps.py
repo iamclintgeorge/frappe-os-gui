@@ -16,15 +16,26 @@ DESK_ROUTE = re.compile(r"^/(app|desk)(/|$)")
 
 
 @request_cache
-def desk_apps():
-	"""The apps Desk's app switcher shows this user, in Desk's order (installed order, frappe
-	first). Each is Desk's own `app_data` entry, with the logo hook value flattened to one URL."""
+def desk_boot():
+	"""Desk's own desktop boot data for this user (`app_data`, `workspace_sidebar_item`), built
+	once per request by the same code Desk runs on every load."""
 	from frappe.boot import load_desktop_data
 	from frappe.desk.desktop import get_workspaces
 
 	bootinfo = frappe._dict(workspaces=get_workspaces())
 	load_desktop_data(bootinfo)
-	return [_with_single_logo(app) for app in bootinfo.app_data if app.get("on_apps_screen")]
+	return bootinfo
+
+
+def desk_apps():
+	"""The apps Desk's app switcher shows this user, in Desk's order (installed order, frappe
+	first). Each is Desk's own `app_data` entry, with the logo hook value flattened to one URL."""
+	return [_with_single_logo(app) for app in desk_boot().app_data if app.get("on_apps_screen")]
+
+
+def workspace_sidebar(name):
+	"""Desk's permission-filtered sidebar for one workspace, or None if Desk shows none."""
+	return desk_boot().workspace_sidebar_item.get(name.lower())
 
 
 def app_names():

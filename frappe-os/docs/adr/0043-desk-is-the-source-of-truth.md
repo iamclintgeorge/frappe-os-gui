@@ -1,8 +1,9 @@
 # Desk is the single source of truth; Frappe OS is a viewer over it
 
-> **Status:** Accepted (2026-12-17). Slice 1 (apps) implemented. **Supersedes** the opt-in half of
-> ADR-0021 and ADR-0030 (an app is an OS app because it ships `os/app.json`). Later slices will
-> retire the OS-owned workspace and doctype-display copies (ADR-0042 seeding, `config/*`).
+> **Status:** Accepted (2026-12-17). Slices 1 (apps) and 2 (workspaces) implemented.
+> **Supersedes** the opt-in half of ADR-0021 and ADR-0030 (an app is an OS app because it ships
+> `os/app.json`) and ADR-0042's `OS Workspace` seeding. A later slice will retire the OS-owned
+> doctype-display copies (`config/*`).
 
 Frappe OS kept its own copy of things Desk already owns: which apps exist (`os/app.json`, the
 hardcoded frappe/crm/erpnext in `config/apps.ts` and the placement baseline), each app's workspaces
@@ -27,6 +28,11 @@ does not change Desk: every change lives in `frappe/os_core/` and `frappe-os/`.
   `os/app.json` declares a `default_surface` keeps it and gets no generated applet.
 - **Default desktop and dock:** the placement baseline (ADR-0023) pins every Desk app, in Desk's
   order. User and site placements still layer on top.
+- **Workspaces:** an app's workspaces are Desk's (`app_data.workspaces`), in Desk's order, and a
+  workspace's doctypes are the doctype links of Desk's own permission-filtered sidebar for it
+  (`workspace_sidebar_item`). The default is the workspace the app's Desk route opens
+  (`/app/build` → Build). The `OS Workspace` doctype and its seeding are gone; a patch drops the
+  table. Singles and child tables are left out until the OS can open them.
 
 ## What the OS still owns
 

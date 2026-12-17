@@ -267,3 +267,4 @@ frappe.patches.v16_0.migrate_workspace_sidebar_to_workspace
 frappe.patches.v16_0.populate_workspace_sidebar_from_shortcuts
 frappe.desk.doctype.workspace.patches.set_standard_flag
 execute:import frappe.os_core.desk; frappe.os_core.desk.setup_desk_switch()
+execute:frappe.delete_doc_if_exists("DocType", "OS Workspace", force=True)
